@@ -2,6 +2,10 @@
 name = "flipy"
 version = "0.1.0"
 edition = "2021"
+description = "A tiny macOS menu-bar app that reverses scrolling for mice only"
+repository = "https://github.com/amcocan/Flipy"
+license-file = "LICENSE"
+publish = false
 
 [dependencies]
 block2 = "0.6.2"

@@ -38,6 +38,7 @@ rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$bin" "$app/Contents/MacOS/flipy"
 cp packaging/AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
+cp LICENSE THIRD-PARTY-LICENSES.txt "$app/Contents/Resources/"
 sed "s/__VERSION__/$version/g" packaging/Info.plist >"$app/Contents/Info.plist"
 plutil -lint -s "$app/Contents/Info.plist"
 

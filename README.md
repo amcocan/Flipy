@@ -14,7 +14,29 @@ Flipy only reverses anything while macOS Natural scrolling is on. With it
 off, mice already scroll classically and Flipy passes everything through.
 It notices when you flip that setting; no restart needed.
 
-Requires macOS 13 or later.
+Requires macOS 13 or later, on Apple silicon or Intel.
+
+## Install
+
+1. Download `Flipy-<version>-universal.zip` from the
+   [latest release](../../releases/latest) and unzip it.
+2. Move `Flipy.app` to `/Applications` and open it.
+3. Flipy isn't notarized by Apple, so macOS blocks it the first time. Go to
+   **System Settings > Privacy & Security**, scroll down to the message about
+   Flipy and click **Open Anyway**.
+4. Allow Flipy under **Accessibility** when macOS asks. It starts working
+   right away. See [Permissions](#permissions) for why it needs this.
+
+To update, quit Flipy and replace the app. macOS may ask for Accessibility
+again; if the "!" badge stays, see [Troubleshooting](#troubleshooting).
+
+To uninstall, turn off **Launch at Login** in Flipy's menu, quit it and move
+the app to the Trash. Then clear its permission and saved setting:
+
+```sh
+tccutil reset Accessibility io.github.amcocan.flipy
+defaults delete io.github.amcocan.flipy
+```
 
 ## Help wanted: trackpad and Magic Mouse testing
 
@@ -44,7 +66,11 @@ If Flipy gets it wrong, [open an issue](../../issues) with:
    attach `flipy-debug.log`. It contains only scroll and touch values, not
    what you were scrolling.
 
-## Build and run
+## Build from source
+
+You need [Rust](https://rustup.rs) and the Xcode Command Line Tools
+(`xcode-select --install`). A universal build also needs both Rust targets:
+`rustup target add aarch64-apple-darwin x86_64-apple-darwin`.
 
 ```sh
 cargo build                     # debug build
@@ -60,11 +86,8 @@ Use the bundle for real use. `cargo run` works for quick checks, but
 Launch at Login needs a `.app`. When you run from a terminal, macOS asks for
 Accessibility on behalf of the terminal (or VS Code), not Flipy.
 
-To install, copy `Flipy.app` to `/Applications`. Launch at Login is most
-reliable from there.
-
-The bundle identifier is the placeholder `com.example.flipy` in
-[packaging/Info.plist](packaging/Info.plist). Change it before you share builds.
+To install your build, copy `Flipy.app` to `/Applications`. Launch at Login
+is most reliable from there.
 
 ## Permissions
 
@@ -147,16 +170,17 @@ different fields.
 
 ## Troubleshooting
 
-**Scrolling isn't reversed after a rebuild.** The ad-hoc signature changed.
+**Scrolling isn't reversed after an update or rebuild.** The ad-hoc
+signature changed.
 Open System Settings > Privacy & Security > Accessibility, remove Flipy with
 the **–** button, and relaunch it to be prompted again. Or reset the entry
 from a terminal:
 
 ```sh
-tccutil reset Accessibility com.example.flipy
+tccutil reset Accessibility io.github.amcocan.flipy
 ```
 
-Use a stable signing identity (see [Code signing](#code-signing)) to stop
+If you build Flipy yourself, use a stable signing identity (see [Code signing](#code-signing)) to stop
 this from happening.
 
 **Accessibility shows Flipy as on, but the "!" badge stays.** The entry
@@ -221,3 +245,14 @@ shows a generic icon after a rebuild, quit Flipy, move the app to
 | `packaging/AppIcon.icns` | App icon, generated |
 | `assets/Flipy02.svg` | The penguin, source of all the artwork |
 | `assets/icon.png`, `assets/social-card.png` | README icon and social card, generated |
+| `THIRD-PARTY-LICENSES.txt` | Licenses of the libraries built into Flipy |
+
+## License
+
+Flipy is free to use, and you can share unmodified copies free of charge.
+You can't sell or monetize it without a written agreement with amcocan that
+includes payment terms. The source is available to read, build and contribute
+to, but this isn't an open-source license. See [LICENSE](LICENSE) for the
+full terms.
+
+Copyright © 2026 amcocan

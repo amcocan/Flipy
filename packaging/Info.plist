@@ -2,9 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- PLACEHOLDER: replace com.example.flipy with your own reverse-DNS identifier. -->
 	<key>CFBundleIdentifier</key>
-	<string>com.example.flipy</string>
+	<string>io.github.amcocan.flipy</string>
 	<key>CFBundleName</key>
 	<string>Flipy</string>
 	<key>CFBundleDisplayName</key>
@@ -25,6 +24,8 @@
 	<string>13.0</string>
 	<key>LSUIElement</key>
 	<true/>
+	<key>NSHumanReadableCopyright</key>
+	<string>Copyright © 2026 amcocan</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 </dict>

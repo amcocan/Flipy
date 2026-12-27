@@ -1,2 +1,25 @@
+# Build output
 /target
+/dist
+
+# macOS
 .DS_Store
+._*
+
+# Editors
+.idea/
+.vscode/
+*.swp
+*~
+
+# Debug logs (see "Help wanted" in README.md)
+flipy-debug.log
+
+# Signing certificates and secrets
+*.p12
+*.cer
+*.pem
+*.key
+*.mobileprovision
+.env
+.env.*
