@@ -6,6 +6,8 @@ A tiny macOS menu-bar penguin that reverses scrolling for mice only. Wheel
 mice and the Magic Mouse scroll the classic way; the built-in trackpad and
 the Magic Trackpad keep Natural scrolling. That's all it does.
 
+<p align="center"><img src="assets/social-card.png" width="640" alt="Flipy: Reverse scrolling for mice only. A grid of black and white penguins, with one red and upside down"></p>
+
 - **Double-click** the penguin to turn Flipy on or off (dimmed = off).
 - **Right-click** (or Control-click) for the menu: status, Launch at Login, Quit.
 - A **"!" badge** on the penguin means Flipy needs Accessibility permission.
