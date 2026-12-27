@@ -7,7 +7,8 @@ mice and the Magic Mouse scroll the classic way; the built-in trackpad and
 the Magic Trackpad keep Natural scrolling. That's all it does.
 
 - **Double-click** the penguin to turn Flipy on or off (dimmed = off).
-- **Right-click** (or Control-click) for the menu: status, Launch at Login, Quit.
+- **Right-click** (or Control-click) for the menu: status, Launch at Login,
+  Uninstall, Quit.
 - A **"!" badge** on the penguin means Flipy needs Accessibility permission.
 
 Flipy only reverses anything while macOS Natural scrolling is on. With it
@@ -30,13 +31,12 @@ Requires macOS 13 or later, on Apple silicon or Intel.
 To update, quit Flipy and replace the app. macOS may ask for Accessibility
 again; if the "!" badge stays, see [Troubleshooting](#troubleshooting).
 
-To uninstall, turn off **Launch at Login** in Flipy's menu, quit it and move
-the app to the Trash. Then clear its permission and saved setting:
-
-```sh
-tccutil reset Accessibility io.github.amcocan.flipy
-defaults delete io.github.amcocan.flipy
-```
+To uninstall, right-click the penguin and choose **Uninstall Flipy…**. It
+removes Flipy's Accessibility permission, Launch at Login and saved
+settings, moves the app to the Trash, and quits. If you already deleted the
+app, select Flipy under **System Settings > Privacy & Security >
+Accessibility** and click **–**, then run
+`defaults delete io.github.amcocan.flipy` to clear its settings.
 
 ## Help wanted: trackpad and Magic Mouse testing
 
@@ -81,6 +81,9 @@ scripts/bundle.sh               # target/bundle/Flipy.app for this Mac
 scripts/bundle.sh --universal   # arm64 + x86_64
 open target/bundle/Flipy.app
 ```
+
+`bundle.sh` quits Flipy if it's running before it replaces the app, so open
+it again afterwards.
 
 Use the bundle for real use. `cargo run` works for quick checks, but
 Launch at Login needs a `.app`. When you run from a terminal, macOS asks for
@@ -234,10 +237,12 @@ shows a generic icon after a rebuild, quit Flipy, move the app to
 | `src/main.rs` | App setup, permission and settings housekeeping |
 | `src/status_item.rs` | Icon, double-click detection, right-click menu |
 | `src/icon.rs` | The penguin, drawn as a template image |
-| `src/event_tap.rs` | Tap creation, re-enable handling, field rewriting |
+| `src/event_tap.rs` | Tap creation, status, field rewriting |
+| `src/executable.rs` | Quits Flipy if its app is replaced while running |
 | `src/classify.rs` | Pure classification and reversal logic, unit-tested |
 | `src/settings.rs` | Natural scrolling setting, persisted on/off state |
 | `src/login_item.rs` | `SMAppService` wrapper |
+| `src/uninstall.rs` | Removes the permission, login item, settings and app |
 | `src/permissions.rs` | Accessibility check, prompt, Settings link |
 | `scripts/bundle.sh` | Builds and signs `Flipy.app` |
 | `scripts/make-art.swift` | Renders the app icon and social card |

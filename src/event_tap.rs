@@ -1,10 +1,10 @@
-//! The scroll event tap: creation, re-enable handling, field rewriting.
+//! The scroll event tap: creation, status, field rewriting.
 //!
 //! One active tap sees both scroll-wheel and gesture events. Gesture events
 //! only feed touch counts to the classifier and always pass through.
 
 use std::ffi::c_void;
-use std::ptr::{self, NonNull};
+use std::ptr::NonNull;
 use std::time::Instant;
 
 use objc2::rc::autoreleasepool;
@@ -24,8 +24,6 @@ use crate::settings;
 const GESTURE: CGEventType = CGEventType(29);
 
 struct TapContext {
-    /// Set right after creation; the callback needs it to re-enable the tap.
-    port: *const CFMachPort,
     epoch: Instant,
     classifier: Classifier,
     last_touches: usize,
@@ -42,7 +40,6 @@ impl EventTap {
     pub fn install() -> Option<Self> {
         let mask = (1u64 << CGEventType::ScrollWheel.0) | (1u64 << GESTURE.0);
         let ctx = Box::into_raw(Box::new(TapContext {
-            port: ptr::null(),
             epoch: Instant::now(),
             classifier: Classifier::default(),
             last_touches: 0,
@@ -64,12 +61,16 @@ impl EventTap {
             drop(unsafe { Box::from_raw(ctx) });
             return None;
         };
-        unsafe { (*ctx).port = &*port };
         // Common modes, so scrolling still works while a menu is tracking.
         run_loop.add_source(Some(&source), unsafe { kCFRunLoopCommonModes });
         CGEvent::tap_enable(&port, true);
         debug_log!("event tap installed");
         Some(Self { port, source, ctx })
+    }
+
+    /// False once macOS has switched the tap off.
+    pub fn is_enabled(&self) -> bool {
+        CGEvent::tap_is_enabled(&self.port)
     }
 }
 
@@ -96,10 +97,10 @@ unsafe extern "C-unwind" fn callback(
     let cg_event = unsafe { event.as_ref() };
     match event_type {
         CGEventType::TapDisabledByTimeout | CGEventType::TapDisabledByUserInput => {
-            if let Some(port) = unsafe { ctx.port.as_ref() } {
-                CGEvent::tap_enable(port, true);
-            }
-            debug_log!("tap disabled ({}), re-enabled", event_type.0);
+            // Leave it off: macOS may have done this because Flipy lost its
+            // permission, and forcing it back on can freeze the pointer.
+            // Housekeeping in main.rs installs a new tap if it's allowed.
+            debug_log!("tap disabled by macOS ({})", event_type.0);
         }
         CGEventType::ScrollWheel => on_scroll(ctx, cg_event),
         GESTURE => on_gesture(ctx, cg_event),

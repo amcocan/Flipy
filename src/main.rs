@@ -9,14 +9,17 @@ macro_rules! debug_log {
 
 mod classify;
 mod event_tap;
+mod executable;
 mod icon;
 mod login_item;
 mod permissions;
 mod settings;
 mod status_item;
+mod uninstall;
 
 use std::cell::RefCell;
 use std::ptr::NonNull;
+use std::rc::Rc;
 use std::sync::OnceLock;
 
 use block2::RcBlock;
@@ -28,6 +31,7 @@ use objc2_foundation::{
 };
 
 use event_tap::EventTap;
+use executable::Executable;
 
 /// How often to re-check Accessibility trust and Natural scrolling.
 const HOUSEKEEPING_INTERVAL: f64 = 2.0;
@@ -38,13 +42,15 @@ fn debug_enabled() -> bool {
 }
 
 fn main() {
+    let executable = Executable::current();
     let mtm = MainThreadMarker::new().expect("Flipy must start on the main thread");
     let app = NSApplication::sharedApplication(mtm);
     // Menu-bar only: no Dock icon, no app-switcher entry.
     app.setActivationPolicy(NSApplicationActivationPolicy::Accessory);
 
     settings::load();
-    let controller = status_item::StatusController::new(mtm);
+    let tap = Rc::new(RefCell::new(None));
+    let controller = status_item::StatusController::new(mtm, tap.clone());
 
     let trusted = permissions::check_and_prompt();
     debug_log!(
@@ -54,14 +60,27 @@ fn main() {
         settings::natural_scrolling(),
         settings::is_enabled(),
     );
-    let tap = RefCell::new(if trusted { EventTap::install() } else { None });
+    if trusted {
+        *tap.borrow_mut() = EventTap::install();
+    }
     controller.sync(tap.borrow().is_some());
 
     // Picks up a granted (or revoked) permission without a relaunch, and
     // backs up the Natural scrolling notification below.
     let housekeeping = RcBlock::new(move |_timer: NonNull<NSTimer>| {
-        let trusted = permissions::is_trusted();
         let mut tap = tap.borrow_mut();
+        if executable.as_ref().is_some_and(Executable::was_replaced) {
+            debug_log!("app replaced or removed, quitting");
+            *tap = None;
+            NSApplication::sharedApplication(mtm).terminate(None);
+            return;
+        }
+        // Start over with a new tap, which macOS only grants with permission.
+        if tap.as_ref().is_some_and(|tap| !tap.is_enabled()) {
+            debug_log!("tap was disabled, reinstalling");
+            *tap = None;
+        }
+        let trusted = permissions::is_trusted();
         if trusted && tap.is_none() {
             *tap = EventTap::install();
         } else if !trusted && tap.is_some() {

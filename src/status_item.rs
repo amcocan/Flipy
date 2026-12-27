@@ -1,18 +1,21 @@
 //! The status item: penguin icon, double-click toggle, right-click menu.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
 
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, NSObject};
 use objc2::{define_class, msg_send, sel, DefinedClass, MainThreadMarker, MainThreadOnly};
 use objc2_app_kit::{
-    NSAlert, NSApplication, NSControlStateValueOff, NSControlStateValueOn, NSEventMask,
-    NSEventModifierFlags, NSEventType, NSMenu, NSMenuItem, NSStatusBar, NSStatusItem,
-    NSVariableStatusItemLength,
+    NSAlert, NSAlertFirstButtonReturn, NSApplication, NSControlStateValueOff,
+    NSControlStateValueOn, NSEventMask, NSEventModifierFlags, NSEventType, NSMenu, NSMenuItem,
+    NSModalResponse, NSStatusBar, NSStatusItem, NSVariableStatusItemLength,
 };
 use objc2_foundation::{ns_string, NSObjectProtocol, NSString};
 
+use crate::event_tap::EventTap;
 use crate::login_item::{self, Status};
+use crate::uninstall::Installation;
 use crate::{icon, permissions, settings};
 
 pub struct Ivars {
@@ -21,6 +24,8 @@ pub struct Ivars {
     status_line: Retained<NSMenuItem>,
     grant_item: Retained<NSMenuItem>,
     login_item: Retained<NSMenuItem>,
+    /// Shared with the housekeeping timer in main.rs, which manages it.
+    tap: Rc<RefCell<Option<EventTap>>>,
     /// False while the event tap is missing, i.e. Accessibility is not granted.
     has_tap: Cell<bool>,
     /// Natural scrolling as last shown; Flipy has nothing to do while it's off.
@@ -77,11 +82,28 @@ define_class!(
                 }
             }
         }
+
+        #[unsafe(method(uninstall:))]
+        fn uninstall(&self, _sender: Option<&AnyObject>) {
+            let Some(installation) = Installation::current() else {
+                return;
+            };
+            if !self.confirm_uninstall() {
+                return;
+            }
+            *self.ivars().tap.borrow_mut() = None;
+            let left = installation.remove();
+            if !left.is_empty() {
+                let message = format!("To finish uninstalling:\n\n• {}", left.join("\n• "));
+                self.alert("Flipy couldn't remove everything", &NSString::from_str(&message));
+            }
+            NSApplication::sharedApplication(self.mtm()).terminate(None);
+        }
     }
 );
 
 impl StatusController {
-    pub fn new(mtm: MainThreadMarker) -> Retained<Self> {
+    pub fn new(mtm: MainThreadMarker, tap: Rc<RefCell<Option<EventTap>>>) -> Retained<Self> {
         let item = NSStatusBar::systemStatusBar().statusItemWithLength(NSVariableStatusItemLength);
 
         let menu = NSMenu::new(mtm);
@@ -98,6 +120,9 @@ impl StatusController {
         let login_item = menu_item(mtm, "Launch at Login", Some(sel!(toggleLaunchAtLogin:)));
         menu.addItem(&login_item);
         menu.addItem(&NSMenuItem::separatorItem(mtm));
+        let uninstall_item = menu_item(mtm, "Uninstall Flipy…", Some(sel!(uninstall:)));
+        uninstall_item.setHidden(Installation::current().is_none());
+        menu.addItem(&uninstall_item);
         // Nil target: `terminate:` travels the responder chain to NSApp.
         menu.addItem(&menu_item(mtm, "Quit Flipy", Some(sel!(terminate:))));
 
@@ -107,6 +132,7 @@ impl StatusController {
             status_line,
             grant_item,
             login_item,
+            tap,
             has_tap: Cell::new(false),
             natural: Cell::new(settings::natural_scrolling()),
         });
@@ -114,6 +140,7 @@ impl StatusController {
         unsafe {
             this.ivars().grant_item.setTarget(Some(&this));
             this.ivars().login_item.setTarget(Some(&this));
+            uninstall_item.setTarget(Some(&this));
         }
 
         if let Some(button) = this.ivars().item.button(mtm) {
@@ -198,15 +225,35 @@ impl StatusController {
         login_item::open_settings();
     }
 
+    fn confirm_uninstall(&self) -> bool {
+        let alert = NSAlert::new(self.mtm());
+        alert.setMessageText(ns_string!("Uninstall Flipy?"));
+        alert.setInformativeText(ns_string!(
+            "This removes Flipy's Accessibility permission, Launch at Login and saved \
+             settings, moves the app to the Trash, and quits. Your mouse goes back to \
+             the system scroll direction."
+        ));
+        let uninstall = alert.addButtonWithTitle(ns_string!("Uninstall"));
+        uninstall.setHasDestructiveAction(true);
+        // The first button answers Return by default; require a real click.
+        uninstall.setKeyEquivalent(ns_string!(""));
+        alert.addButtonWithTitle(ns_string!("Cancel"));
+        self.run_modal(&alert) == NSAlertFirstButtonReturn
+    }
+
     fn alert(&self, title: &str, message: &NSString) {
         let alert = NSAlert::new(self.mtm());
         alert.setMessageText(&NSString::from_str(title));
         alert.setInformativeText(message);
+        self.run_modal(&alert);
+    }
+
+    fn run_modal(&self, alert: &NSAlert) -> NSModalResponse {
         // An accessory app isn't frontmost; without this the alert hides.
         // `activate` would be cleaner, but it needs macOS 14.
         #[allow(deprecated)]
         NSApplication::sharedApplication(self.mtm()).activateIgnoringOtherApps(true);
-        alert.runModal();
+        alert.runModal()
     }
 
     /// Pops the menu for this click only. Leaving it attached would make

@@ -4,6 +4,7 @@
 #   scripts/bundle.sh               release build for this Mac's architecture
 #   scripts/bundle.sh --universal   aarch64 + x86_64, merged with lipo
 #
+# Quits Flipy if it's running, just before replacing the app.
 # Signs with $FLIPY_SIGN_IDENTITY if set, otherwise ad-hoc (see README).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -12,7 +13,7 @@ universal=0
 for arg in "$@"; do
   case "$arg" in
     --universal) universal=1 ;;
-    -h | --help) sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h | --help) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown argument: $arg" >&2; exit 2 ;;
   esac
 done
@@ -32,6 +33,20 @@ if ((universal)); then
 else
   cargo build --release
   bin=target/release/flipy
+fi
+
+# Replacing a running copy can leave its event tap without permission, which
+# freezes the pointer. Every copy has to go, since they share one app ID.
+if pkill -x -U "$(id -u)" flipy; then
+  echo "Quitting Flipy, which was running. Open it again after the build."
+  for _ in {1..50}; do
+    pgrep -x -U "$(id -u)" flipy >/dev/null || break
+    sleep 0.1
+  done
+  if pgrep -x -U "$(id -u)" flipy >/dev/null; then
+    echo "Flipy is still running, so the app wasn't replaced. Quit it and try again." >&2
+    exit 1
+  fi
 fi
 
 rm -rf "$app"
