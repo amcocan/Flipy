@@ -1,12 +1,10 @@
-<p align="center"><img src="assets/icon.png" width="160" alt="Flipy icon: a front-facing black and white penguin on a white tile"></p>
+<p align="center"><img src="assets/social-card.png" width="640" alt="Flipy: Reverse scrolling for mice only. A grid of black and white penguins, with one red and upside down"></p>
 
 # Flipy
 
 A tiny macOS menu-bar penguin that reverses scrolling for mice only. Wheel
 mice and the Magic Mouse scroll the classic way; the built-in trackpad and
 the Magic Trackpad keep Natural scrolling. That's all it does.
-
-<p align="center"><img src="assets/social-card.png" width="640" alt="Flipy: Reverse scrolling for mice only. A grid of black and white penguins, with one red and upside down"></p>
 
 - **Double-click** the penguin to turn Flipy on or off (dimmed = off).
 - **Right-click** (or Control-click) for the menu: status, Launch at Login, Quit.
@@ -209,16 +207,16 @@ scroll reversal.
 
 All of Flipy's artwork comes from [assets/Flipy02.svg](assets/Flipy02.svg).
 [scripts/make-art.swift](scripts/make-art.swift) renders it into the app
-icon, the README icon and the GitHub social card. To regenerate them after
-a change:
+icon, a PNG copy of it, and the social card shown above. To regenerate them
+after a change:
 
 ```sh
 swift scripts/make-art.swift
 ```
 
 It writes `packaging/AppIcon.icns`, `assets/icon.png` and
-`assets/social-card.png`. GitHub doesn't read the social card from the
-repo: upload `assets/social-card.png` under **Settings > General > Social
+`assets/social-card.png`. GitHub doesn't use the repo's copy for link
+previews: upload `assets/social-card.png` under **Settings > General > Social
 preview**.
 
 The menu-bar icon in [src/icon.rs](src/icon.rs) embeds the same SVG at
@@ -246,7 +244,7 @@ shows a generic icon after a rebuild, quit Flipy, move the app to
 | `packaging/Info.plist` | Bundle metadata template |
 | `packaging/AppIcon.icns` | App icon, generated |
 | `assets/Flipy02.svg` | The penguin, source of all the artwork |
-| `assets/icon.png`, `assets/social-card.png` | README icon and social card, generated |
+| `assets/icon.png`, `assets/social-card.png` | PNG app icon and social card, generated |
 | `THIRD-PARTY-LICENSES.txt` | Licenses of the libraries built into Flipy |
 
 ## License

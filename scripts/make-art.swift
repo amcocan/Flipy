@@ -2,8 +2,8 @@
 // Renders Flipy's artwork from assets/Flipy02.svg:
 //
 //   packaging/AppIcon.icns   app icon: Finder, Login Items, Accessibility list
-//   assets/icon.png          512 px icon for the README
-//   assets/social-card.png   1280×640 GitHub social preview
+//   assets/icon.png          512 px PNG of the app icon
+//   assets/social-card.png   1280×640 README banner and GitHub social preview
 //
 // Run from the repo root:  swift scripts/make-art.swift   (macOS 13+)
 //
