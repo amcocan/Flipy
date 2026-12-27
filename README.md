@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/social-card.png" width="640" alt="Flipy: Reverse scrolling for mice only. A grid of black and white penguins, with one red and upside down"></p>
+<p align="center"><img src="assets/social-card.png" width="100%" alt="Flipy: Reverse scrolling for mice only. A grid of black and white penguins, with one red and upside down"></p>
 
 # Flipy
 
